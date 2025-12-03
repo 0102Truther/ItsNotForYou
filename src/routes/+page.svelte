@@ -5,12 +5,61 @@
 	let gameState = $state<GameState>('playing');
 	let selectedFruit = $state<Fruit | null>(null);
 
+	// Fungsi untuk membuat suara berisik menggunakan Web Audio API
+	function playNoiseSound() {
+		const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+		
+		// Buat buffer untuk white noise
+		const bufferSize = audioContext.sampleRate * 2; // 2 detik
+		const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+		const data = buffer.getChannelData(0);
+		
+		// Generate white noise dengan variasi
+		for (let i = 0; i < bufferSize; i++) {
+			data[i] = Math.random() * 2 - 1;
+		}
+		
+		// Source untuk noise
+		const noiseSource = audioContext.createBufferSource();
+		noiseSource.buffer = buffer;
+		
+		// Tambahkan oscillator untuk efek berisik
+		const oscillator = audioContext.createOscillator();
+		oscillator.type = 'sawtooth';
+		oscillator.frequency.setValueAtTime(100, audioContext.currentTime);
+		oscillator.frequency.exponentialRampToValueAtTime(20, audioContext.currentTime + 1.5);
+		
+		// Filter untuk membuat suara lebih mengganggu
+		const filter = audioContext.createBiquadFilter();
+		filter.type = 'lowpass';
+		filter.frequency.setValueAtTime(800, audioContext.currentTime);
+		
+		// Gain untuk kontrol volume
+		const gainNode = audioContext.createGain();
+		gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+		gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1.8);
+		
+		// Koneksi audio nodes
+		noiseSource.connect(filter);
+		oscillator.connect(filter);
+		filter.connect(gainNode);
+		gainNode.connect(audioContext.destination);
+		
+		// Play sounds
+		noiseSource.start(audioContext.currentTime);
+		noiseSource.stop(audioContext.currentTime + 2);
+		oscillator.start(audioContext.currentTime);
+		oscillator.stop(audioContext.currentTime + 1.5);
+	}
+
 	function chooseFruit(fruit: Fruit) {
 		selectedFruit = fruit;
 		
 		if (fruit === 'mangga') {
 			gameState = 'won';
 		} else {
+			// Mainkan suara berisik
+			playNoiseSound();
 			gameState = 'dead';
 		}
 	}
